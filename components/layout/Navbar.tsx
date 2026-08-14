@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, User, Search, Plus, LogIn, LogOut } from "lucide-react";
+import { Menu, X, Search, Plus, LogIn, LogOut, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/ui/Logo";
 import type { Session } from "next-auth";
@@ -14,8 +14,35 @@ const navLinks = [
   { href: "/search", label: "Search" },
 ];
 
+function UserAvatar({ name, image }: { name?: string | null; image?: string | null }) {
+  if (image) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={image}
+        alt={name ?? "User"}
+        className="w-8 h-8 rounded-full object-cover ring-2 ring-moss-green/30"
+      />
+    );
+  }
+  const initials = name
+    ? name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : "?";
+  return (
+    <div className="w-8 h-8 rounded-full bg-moss-green flex items-center justify-center text-beige text-xs font-bold font-inter">
+      {initials}
+    </div>
+  );
+}
+
 export function Navbar({ session }: { session: Session | null }) {
   const [open, setOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const isHomepage = pathname === "/";
@@ -25,6 +52,20 @@ export function Navbar({ session }: { session: Session | null }) {
     window.addEventListener("scroll", handler, { passive: true });
     return () => window.removeEventListener("scroll", handler);
   }, []);
+
+  // Close profile dropdown when clicking outside
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest("[data-profile-menu]")) {
+        setProfileOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const user = session?.user;
 
   return (
     <header
@@ -73,20 +114,8 @@ export function Navbar({ session }: { session: Session | null }) {
             <Search className="w-5 h-5" />
           </Link>
 
-          {session ? (
+          {user ? (
             <>
-              <Link
-                href="/dashboard"
-                aria-label="Dashboard"
-                className={cn(
-                  "p-2 rounded-lg transition-all duration-200",
-                  scrolled || !isHomepage
-                    ? "text-dark-green hover:bg-muted"
-                    : "text-white/80 hover:text-white hover:bg-white/10"
-                )}
-              >
-                <User className="w-5 h-5" />
-              </Link>
               <Link
                 href="/dashboard/new"
                 className="btn-accent text-sm px-4 py-2"
@@ -94,20 +123,67 @@ export function Navbar({ session }: { session: Session | null }) {
                 <Plus className="w-4 h-4" />
                 Add Recipe
               </Link>
-              <form action={logoutUser}>
+
+              {/* Profile dropdown */}
+              <div className="relative" data-profile-menu>
                 <button
-                  type="submit"
-                  title="Sign Out"
+                  onClick={() => setProfileOpen(!profileOpen)}
                   className={cn(
-                    "p-2 rounded-lg transition-all duration-200",
+                    "flex items-center gap-2 px-2 py-1.5 rounded-xl transition-all duration-200",
                     scrolled || !isHomepage
-                      ? "text-red-600 hover:bg-red-50"
-                      : "text-red-400 hover:text-red-300 hover:bg-white/10"
+                      ? "hover:bg-dark-green/5"
+                      : "hover:bg-white/10"
                   )}
+                  aria-label="User menu"
                 >
-                  <LogOut className="w-5 h-5" />
+                  <UserAvatar name={user.name} image={user.image} />
+                  <span
+                    className={cn(
+                      "text-sm font-medium font-inter max-w-[100px] truncate",
+                      scrolled || !isHomepage ? "text-dark-green" : "text-white"
+                    )}
+                  >
+                    {user.name?.split(" ")[0] ?? "Account"}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "w-3.5 h-3.5 transition-transform duration-200",
+                      scrolled || !isHomepage ? "text-dark-green/60" : "text-white/70",
+                      profileOpen && "rotate-180"
+                    )}
+                  />
                 </button>
-              </form>
+
+                {profileOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-52 bg-white border border-[#d4d0a8] rounded-xl shadow-lg py-1 z-50">
+                    <div className="px-4 py-3 border-b border-[#d4d0a8]">
+                      <p className="text-xs text-dark-green/50 font-inter">Signed in as</p>
+                      <p className="text-sm font-semibold text-dark-green font-inter truncate">
+                        {user.name ?? "User"}
+                      </p>
+                      <p className="text-xs text-dark-green/40 font-inter truncate">
+                        {user.email}
+                      </p>
+                    </div>
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2.5 text-sm text-dark-green hover:bg-dark-green/5 font-inter transition-colors"
+                    >
+                      My Dashboard
+                    </Link>
+                    <form action={logoutUser} className="w-full">
+                      <button
+                        type="submit"
+                        className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 font-inter transition-colors"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        Sign Out
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             <Link
@@ -148,15 +224,25 @@ export function Navbar({ session }: { session: Session | null }) {
               </Link>
             ))}
             <hr className="border-[#d4d0a8]" />
-            
-            {session ? (
+
+            {user ? (
               <>
+                {/* User info */}
+                <div className="flex items-center gap-3 py-1">
+                  <UserAvatar name={user.name} image={user.image} />
+                  <div>
+                    <p className="text-sm font-semibold text-dark-green font-inter">
+                      {user.name ?? "User"}
+                    </p>
+                    <p className="text-xs text-dark-green/40 font-inter">{user.email}</p>
+                  </div>
+                </div>
+                <hr className="border-[#d4d0a8]" />
                 <Link
                   href="/dashboard"
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2 text-dark-green font-medium"
                 >
-                  <User className="w-4 h-4" />
                   My Dashboard
                 </Link>
                 <Link

@@ -19,6 +19,8 @@ export const authConfig = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        token.name = user.name;
+        token.picture = user.image;
       }
       return token;
     },
@@ -26,6 +28,8 @@ export const authConfig = {
       if (token && session.user) {
         // Auth.js usually stores the user ID in token.sub for JWTs
         session.user.id = (token.id || token.sub) as string;
+        session.user.name = token.name as string | null | undefined;
+        session.user.image = (token.picture as string | null | undefined) ?? null;
       }
       return session;
     },

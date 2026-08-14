@@ -77,9 +77,20 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
     formData.set("steps", steps.filter(Boolean).join("\n"));
     formData.set("tags", tags.join(","));
     formData.set("isPublic", String(isPublic));
-    startTransition(() => {
-      // updateRecipe requires ID
-      updateRecipe(recipe.id, formData);
+    startTransition(async () => {
+      try {
+        await updateRecipe(recipe.id, formData);
+      } catch (err: unknown) {
+        // Re-throw Next.js redirect errors so navigation works
+        if (
+          err instanceof Error &&
+          !err.message.includes("NEXT_REDIRECT")
+        ) {
+          console.error("Failed to update recipe:", err);
+        } else {
+          throw err;
+        }
+      }
     });
   };
 

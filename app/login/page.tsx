@@ -13,13 +13,24 @@ export default function LoginPage() {
   async function handleSubmit(formData: FormData) {
     setLoading(true)
     setError(null)
-    const result = await loginUser(formData)
-    
-    if (result?.error) {
-      setError(result.error)
+    try {
+      const result = await loginUser(formData)
+      if (result?.error) {
+        setError(result.error)
+        setLoading(false)
+      }
+      // If successful, NextAuth will redirect (throws NEXT_REDIRECT internally)
+    } catch (err: unknown) {
+      // Re-throw Next.js redirect errors so navigation works
+      if (
+        err instanceof Error &&
+        err.message.includes("NEXT_REDIRECT")
+      ) {
+        throw err;
+      }
+      setError("Something went wrong. Please try again.")
       setLoading(false)
     }
-    // If successful, NextAuth will redirect automatically
   }
 
   return (

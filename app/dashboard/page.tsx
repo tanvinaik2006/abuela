@@ -31,7 +31,7 @@ export default async function DashboardPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
             <p className="text-moss-green text-sm font-semibold uppercase tracking-widest mb-2 font-inter">
-              Welcome back
+              Welcome back{session?.user?.name ? `, ${session.user.name.split(" ")[0]}` : ""}
             </p>
             <h1 className="font-playfair font-bold text-4xl text-beige">
               My Recipe Archive
@@ -46,6 +46,7 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </div>
+
 
       <div className="max-w-7xl mx-auto px-6 md:px-10 py-10">
         {/* Stats */}
