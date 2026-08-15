@@ -48,7 +48,7 @@ export function SearchBar({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={placeholder}
-              className="flex-1 bg-transparent px-4 py-4 text-dark-green placeholder:text-dark-green/40 focus:outline-none font-inter text-base"
+              className="flex-1 min-w-0 bg-transparent px-4 py-4 text-dark-green placeholder:text-dark-green/40 focus:outline-none font-inter text-base"
             />
             {query && (
               <button
@@ -63,7 +63,7 @@ export function SearchBar({
             <button
               type="submit"
               id="hero-search-submit-btn"
-              className="m-2 btn-primary text-sm px-6 py-3 rounded-xl"
+              className="m-2 btn-primary text-sm px-6 py-3 rounded-xl flex-shrink-0"
             >
               Search
             </button>
