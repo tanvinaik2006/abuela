@@ -216,7 +216,7 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
                   required
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Category *
@@ -240,7 +240,7 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
                   </select>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Prep Time (min)
@@ -280,7 +280,7 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
 
           {/* ---- STEP: STORY ---- */}
           <div className={cn("space-y-5", currentStep !== "story" && "hidden")}>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Their Name *
@@ -459,7 +459,7 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
                 <label className="block text-sm font-semibold text-dark-green mb-3 font-inter">
                   Who can see this recipe?
                 </label>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <button
                     type="button"
                     id="recipe-visibility-public-btn"

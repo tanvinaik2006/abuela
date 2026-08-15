@@ -119,15 +119,26 @@ export default function NewRecipePage() {
         await createRecipe(formData);
       } catch (err: unknown) {
         // redirect() throws internally in Next.js — let it propagate
-        if (
-          err instanceof Error &&
-          !err.message.includes("NEXT_REDIRECT")
-        ) {
-          setSubmitError(err.message);
-          setCurrentStep("basics");
-        } else {
+        // Check for NEXT_REDIRECT in all possible error shapes
+        const isRedirect =
+          (err instanceof Error && err.message.includes("NEXT_REDIRECT")) ||
+          (typeof err === "object" && err !== null && "digest" in err && String((err as Record<string, unknown>).digest).includes("NEXT_REDIRECT"));
+
+        if (isRedirect) {
           throw err;
         }
+
+        // Extract a user-friendly message from whatever error shape we get
+        let message = "Something went wrong. Please try again.";
+        if (err instanceof Error) {
+          message = err.message;
+        } else if (typeof err === "object" && err !== null && "message" in err) {
+          message = String((err as Record<string, unknown>).message);
+        } else if (typeof err === "string") {
+          message = err;
+        }
+        setSubmitError(message);
+        setCurrentStep("basics");
       }
     });
   };
@@ -251,7 +262,7 @@ export default function NewRecipePage() {
                   required
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Category *
@@ -275,7 +286,7 @@ export default function NewRecipePage() {
                   </select>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Prep Time (min)
@@ -315,7 +326,7 @@ export default function NewRecipePage() {
 
           {/* ---- STEP: STORY ---- */}
           <div className={cn("space-y-5", currentStep !== "story" && "hidden")}>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Their Name *
@@ -486,7 +497,7 @@ export default function NewRecipePage() {
                 <label className="block text-sm font-semibold text-dark-green mb-3 font-inter">
                   Who can see this recipe?
                 </label>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <button
                     type="button"
                     id="recipe-visibility-public-btn"
