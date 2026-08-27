@@ -5,34 +5,41 @@ import prisma from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { AuthError } from "next-auth"
 import { redirect } from "next/navigation"
+import { z } from "zod"
+
+const registerSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100).trim(),
+  email: z.string().email("Invalid email address").max(255).trim().toLowerCase(),
+  password: z.string().min(8, "Password must be at least 8 characters").max(128),
+})
 
 export async function registerUser(formData: FormData) {
   const name = formData.get("name") as string
   const email = formData.get("email") as string
   const password = formData.get("password") as string
 
-  if (!email || !password || !name) {
-    return { error: "Missing required fields" }
+  const result = registerSchema.safeParse({ name, email, password })
+  if (!result.success) {
+    return { error: result.error.issues[0]?.message || "Invalid input." }
   }
 
-  // Check if user already exists
+  const { name: validName, email: validEmail, password: validPassword } = result.data
+
   const existingUser = await prisma.user.findUnique({
-    where: { email }
+    where: { email: validEmail }
   })
 
   if (existingUser) {
     return { error: "User with this email already exists" }
   }
 
-  // Hash password
-  const hashedPassword = await bcrypt.hash(password, 10)
+  const hashedPassword = await bcrypt.hash(validPassword, 12)
 
-  // Create user
   try {
     await prisma.user.create({
       data: {
-        name,
-        email,
+        name: validName,
+        email: validEmail,
         password: hashedPassword,
       }
     })
@@ -40,7 +47,6 @@ export async function registerUser(formData: FormData) {
     return { error: "Something went wrong saving the user" }
   }
 
-  // Redirect to login
   redirect("/login?registered=true", 'replace')
 }
 
@@ -48,6 +54,11 @@ export async function loginUser(formData: FormData) {
   try {
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
+
+    if (!email || !password) {
+      return { error: "Email and password are required." }
+    }
+
     await signIn("credentials", { email, password, redirect: false });
     redirect("/dashboard", 'replace');
   } catch (error) {
@@ -59,7 +70,6 @@ export async function loginUser(formData: FormData) {
           return { error: "Something went wrong." }
       }
     }
-    // Need to rethrow Next.js redirect errors so navigation works
     throw error;
   }
 }
