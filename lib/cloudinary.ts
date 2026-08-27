@@ -51,7 +51,7 @@ export async function uploadImageToCloudinary(fileBuffer: Buffer, mimeType: stri
       uploadStream.end(fileBuffer);
     });
     return secureUrl;
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Cloudinary upload failed, falling back to base64:", err);
     return `data:${mimeType};base64,${fileBuffer.toString("base64")}`;
   }

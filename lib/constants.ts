@@ -25,6 +25,12 @@ export const CUISINES = [
 
 export const DIFFICULTIES = ["Easy", "Medium", "Hard"] as const;
 
+export const DIFFICULTY_COLORS: Record<string, string> = {
+  Easy: "badge-green",
+  Medium: "badge-teal",
+  Hard: "badge-rosy",
+} as const;
+
 export function formatTime(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   const h = Math.floor(minutes / 60);

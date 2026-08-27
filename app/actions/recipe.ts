@@ -153,7 +153,7 @@ export async function updateRecipe(id: string, formData: FormData) {
   // Keep original slug unless title changed drastically? For simplicity, we can just update the slug.
   const slug = makeUniqueSlug(baseSlug);
 
-  const recipe = await prisma.recipe.update({
+  await prisma.recipe.update({
     where: { id },
     data: {
       title,
@@ -180,7 +180,6 @@ export async function updateRecipe(id: string, formData: FormData) {
 
   revalidatePath("/dashboard");
   revalidatePath("/recipes");
-  revalidatePath(`/recipes/${id}`);
   redirect(`/recipes/${id}`);
 }
 

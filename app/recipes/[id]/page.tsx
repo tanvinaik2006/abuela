@@ -1,9 +1,9 @@
 import { auth } from "@/auth";
-import { getRecipeById, getPublicRecipes, formatTime } from "@/lib/data";
+import { getRecipeById, getPublicRecipes, formatTime, DIFFICULTY_COLORS } from "@/lib/data";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, Users, ChefHat, Heart, ArrowLeft, Share2 } from "lucide-react";
+import { Clock, Users, ChefHat, Heart, ArrowLeft } from "lucide-react";
 import { RecipeCard } from "@/components/recipe/RecipeCard";
 import { RecipeActions } from "@/components/recipe/RecipeActions";
 import type { Metadata } from "next";
@@ -24,12 +24,6 @@ export async function generateMetadata({ params }: RecipePageProps): Promise<Met
 }
 
 // generateStaticParams removed — data is now fetched dynamically from the database
-
-const difficultyColor: Record<string, string> = {
-  Easy: "badge-green",
-  Medium: "badge-teal",
-  Hard: "badge-rosy",
-};
 
 export default async function RecipePage({ params }: RecipePageProps) {
   const { id } = await params;
@@ -76,7 +70,7 @@ export default async function RecipePage({ params }: RecipePageProps) {
         <div className="absolute bottom-0 left-0 right-0 px-6 md:px-10 pb-10 max-w-7xl mx-auto">
           <div className="flex flex-wrap gap-2 mb-4">
             <span className="badge badge-green">{recipe.category}</span>
-            <span className={cn("badge", difficultyColor[recipe.difficulty])}>{recipe.difficulty}</span>
+            <span className={cn("badge", DIFFICULTY_COLORS[recipe.difficulty])}>{recipe.difficulty}</span>
             <span className="badge badge-teal">{recipe.cuisine}</span>
           </div>
           <h1 className="font-playfair font-bold text-4xl md:text-5xl lg:text-6xl text-beige leading-tight mb-3">
@@ -118,9 +112,6 @@ export default async function RecipePage({ params }: RecipePageProps) {
                 <RecipeActions
                   recipeId={recipe.id}
                   recipeTitle={recipe.title}
-                  likes={recipe.likes}
-                  authorName={recipe.authorName}
-                  authorImage={recipe.author?.image ?? undefined}
                   authorId={recipe.authorId}
                   currentUserId={session?.user?.id}
                 />

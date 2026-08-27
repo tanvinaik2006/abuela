@@ -1,4 +1,4 @@
-import { getPublicRecipes, getRecipesByCategory, getRecipesByCuisine, CATEGORIES, CUISINES, DIFFICULTIES } from "@/lib/data";
+import { getPublicRecipes, CATEGORIES, CUISINES, DIFFICULTIES } from "@/lib/data";
 import { RecipeCard } from "@/components/recipe/RecipeCard";
 import { SearchBar } from "@/components/ui/SearchBar";
 import Link from "next/link";

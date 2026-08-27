@@ -8,9 +8,6 @@ import { deleteRecipe } from "@/app/actions/recipe";
 interface RecipeActionsProps {
   recipeId: string;
   recipeTitle: string;
-  likes: number;
-  authorName: string;
-  authorImage?: string;
   authorId: string | null;
   currentUserId?: string;
 }
@@ -18,9 +15,6 @@ interface RecipeActionsProps {
 export function RecipeActions({
   recipeId,
   recipeTitle,
-  likes,
-  authorName,
-  authorImage,
   authorId,
   currentUserId,
 }: RecipeActionsProps) {

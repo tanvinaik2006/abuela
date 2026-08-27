@@ -36,7 +36,7 @@ export async function registerUser(formData: FormData) {
         password: hashedPassword,
       }
     })
-  } catch (error) {
+  } catch {
     return { error: "Something went wrong saving the user" }
   }
 

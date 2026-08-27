@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Plus, X, Globe, Lock } from "lucide-react";
 import { CATEGORIES, CUISINES, DIFFICULTIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { updateRecipe } from "@/app/actions/recipe";
+import type { Recipe } from "@/lib/data";
 
 type Step = "basics" | "story" | "recipe" | "settings";
 
@@ -18,7 +19,7 @@ const STEPS: { id: Step; label: string; description: string }[] = [
 
 const STEP_ORDER: Step[] = ["basics", "story", "recipe", "settings"];
 
-export default function EditRecipeForm({ recipe }: { recipe: any }) {
+export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
   const [currentStep, setCurrentStep] = useState<Step>("basics");
   const [ingredients, setIngredients] = useState<string[]>(recipe.ingredients?.length ? recipe.ingredients : [""]);
   const [steps, setSteps] = useState<string[]>(recipe.steps?.length ? recipe.steps : [""]);
@@ -26,16 +27,40 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
   const [tags, setTags] = useState<string[]>(recipe.tags || []);
   const [tagInput, setTagInput] = useState("");
   const [isPending, startTransition] = useTransition();
+  const [stepError, setStepError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const currentIdx = STEP_ORDER.indexOf(currentStep);
   const isFirst = currentIdx === 0;
   const isLast = currentIdx === STEP_ORDER.length - 1;
 
+  const validateStep = (step: Step): string | null => {
+    const form = formRef.current;
+    if (!form) return null;
+    const get = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null)?.value?.trim();
+    if (step === "basics") {
+      if (!get("title")) return "Recipe Title is required.";
+      if (!get("description")) return "Short Description is required.";
+      if (!get("category")) return "Category is required.";
+      if (!get("cuisine")) return "Cuisine is required.";
+    }
+    if (step === "story") {
+      if (!get("lovedOneName")) return "Their Name is required.";
+      if (!get("relationship")) return "Relationship is required.";
+      if (!get("story")) return "Their Story is required.";
+    }
+    return null;
+  };
+
   const goNext = () => {
+    const err = validateStep(currentStep);
+    if (err) { setStepError(err); return; }
+    setStepError(null);
     if (!isLast) setCurrentStep(STEP_ORDER[currentIdx + 1]);
   };
   const goPrev = () => {
+    setStepError(null);
     if (!isFirst) setCurrentStep(STEP_ORDER[currentIdx - 1]);
   };
 
@@ -71,8 +96,18 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formRef.current) return;
+    for (const step of ["basics", "story"] as Step[]) {
+      const err = validateStep(step);
+      if (err) {
+        setSubmitError(null);
+        setStepError(err);
+        setCurrentStep(step);
+        return;
+      }
+    }
+    setStepError(null);
+    setSubmitError(null);
     const formData = new FormData(formRef.current);
-    // Serialize dynamic arrays as newline-delimited strings
     formData.set("ingredients", ingredients.filter(Boolean).join("\n"));
     formData.set("steps", steps.filter(Boolean).join("\n"));
     formData.set("tags", tags.join(","));
@@ -81,15 +116,24 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
       try {
         await updateRecipe(recipe.id, formData);
       } catch (err: unknown) {
-        // Re-throw Next.js redirect errors so navigation works
-        if (
-          err instanceof Error &&
-          !err.message.includes("NEXT_REDIRECT")
-        ) {
-          console.error("Failed to update recipe:", err);
-        } else {
+        const isRedirect =
+          (err instanceof Error && err.message.includes("NEXT_REDIRECT")) ||
+          (typeof err === "object" && err !== null && "digest" in err && String((err as Record<string, unknown>).digest).includes("NEXT_REDIRECT"));
+
+        if (isRedirect) {
           throw err;
         }
+
+        let message = "Something went wrong. Please try again.";
+        if (err instanceof Error) {
+          message = err.message;
+        } else if (typeof err === "object" && err !== null && "message" in err) {
+          message = String((err as Record<string, unknown>).message);
+        } else if (typeof err === "string") {
+          message = err;
+        }
+        setSubmitError(message);
+        setCurrentStep("basics");
       }
     });
   };
@@ -343,6 +387,7 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
                   Upload a photo or leave blank to keep the current image.
                 </p>
                 {recipe.coverImage && (
+                   // eslint-disable-next-line @next/next/no-img-element
                    <img src={recipe.coverImage} alt="Current cover" className="mt-2 w-32 h-32 object-cover rounded-md" />
                 )}
               </div>
@@ -553,6 +598,20 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
                 </p>
               </div>
             </div>
+
+          {/* Step / submit error banners */}
+          {stepError && (
+            <div className="mt-6 flex items-center gap-2 bg-rosy-brown/10 border border-rosy-brown/30 text-rosy-brown rounded-xl px-4 py-3 text-sm font-inter animate-pulse">
+              <span>⚠️</span>
+              <span>{stepError}</span>
+            </div>
+          )}
+          {submitError && (
+            <div className="mt-6 flex items-center gap-2 bg-red-50 border border-red-200 text-red-600 rounded-xl px-4 py-3 text-sm font-inter">
+              <span>❌</span>
+              <span>{submitError}</span>
+            </div>
+          )}
 
           {/* Navigation buttons */}
           <div className="flex items-center justify-between mt-10 pt-6 border-t border-[#d4d0a8]">

@@ -12,10 +12,22 @@ export default function RegisterPage() {
   async function handleSubmit(formData: FormData) {
     setLoading(true)
     setError(null)
-    const result = await registerUser(formData)
-    
-    if (result?.error) {
-      setError(result.error)
+    try {
+      const result = await registerUser(formData)
+      if (result?.error) {
+        setError(result.error)
+        setLoading(false)
+      }
+      // If successful, registerUser calls redirect() internally
+    } catch (err: unknown) {
+      // Re-throw Next.js redirect errors so navigation works
+      if (
+        err instanceof Error &&
+        err.message.includes("NEXT_REDIRECT")
+      ) {
+        throw err;
+      }
+      setError("Something went wrong. Please try again.")
       setLoading(false)
     }
   }
