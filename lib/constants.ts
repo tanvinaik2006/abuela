@@ -25,6 +25,13 @@ export const CUISINES = [
 
 export const DIFFICULTIES = ["Easy", "Medium", "Hard"] as const;
 
+/** "Ready in" filter options: maximum total (prep + cook) minutes. */
+export const MAX_TIME_FILTERS = [
+  { minutes: 30, label: "Under 30 min" },
+  { minutes: 60, label: "Under 1 hour" },
+  { minutes: 120, label: "Under 2 hours" },
+] as const;
+
 export const DIFFICULTY_COLORS: Record<string, string> = {
   Easy: "badge-green",
   Medium: "badge-teal",

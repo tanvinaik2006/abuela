@@ -14,9 +14,10 @@ const registerSchema = z.object({
 })
 
 export async function registerUser(formData: FormData) {
-  const name = formData.get("name") as string
-  const email = formData.get("email") as string
-  const password = formData.get("password") as string
+  // The schema trims and lowercases, so read the raw values here.
+  const name = String(formData.get("name") ?? "")
+  const email = String(formData.get("email") ?? "")
+  const password = String(formData.get("password") ?? "")
 
   const result = registerSchema.safeParse({ name, email, password })
   if (!result.success) {

@@ -173,7 +173,7 @@ export function RecipeCard({
         </div>
 
         {/* Stats */}
-        <div className="mt-4 pt-4 border-t border-[#d4d0a8] flex items-center gap-4 text-xs text-dark-green/50">
+        <div className="mt-4 pt-4 border-t border-line flex items-center gap-4 text-xs text-dark-green/50">
           <span className="flex items-center gap-1">
             <Clock className="w-3.5 h-3.5" />
             {formatTime(totalTime)}

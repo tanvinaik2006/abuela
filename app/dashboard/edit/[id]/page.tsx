@@ -1,7 +1,10 @@
 import { getRecipeById } from "@/lib/data";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
-import EditRecipeForm from "./EditRecipeForm";
+import { RecipeForm } from "@/components/recipe/RecipeForm";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Edit Recipe" };
 
 interface EditRecipePageProps {
   params: Promise<{ id: string }>;
@@ -25,5 +28,5 @@ export default async function EditRecipePage({ params }: EditRecipePageProps) {
     redirect("/dashboard");
   }
 
-  return <EditRecipeForm recipe={recipe} />;
+  return <RecipeForm recipe={recipe} />;
 }

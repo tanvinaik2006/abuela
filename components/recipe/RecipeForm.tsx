@@ -2,11 +2,12 @@
 
 import { useState, useRef, useTransition } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, ArrowRight, Plus, X, Globe, Lock } from "lucide-react";
 import { CATEGORIES, CUISINES, DIFFICULTIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { updateRecipe } from "@/app/actions/recipe";
-import type { Recipe } from "@/lib/data";
+import { createRecipe, updateRecipe, type RecipeActionResult } from "@/app/actions/recipe";
+import type { Recipe } from "@prisma/client";
 
 type Step = "basics" | "story" | "recipe" | "settings";
 
@@ -19,12 +20,25 @@ const STEPS: { id: Step; label: string; description: string }[] = [
 
 const STEP_ORDER: Step[] = ["basics", "story", "recipe", "settings"];
 
-export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
+/** Fields the form pre-fills when editing an existing recipe. */
+export type EditableRecipe = Pick<
+  Recipe,
+  | "id" | "title" | "description" | "story" | "lovedOneName" | "relationship"
+  | "category" | "cuisine" | "difficulty" | "prepTime" | "cookTime" | "servings"
+  | "tips" | "notes" | "isPublic" | "tags" | "ingredients" | "steps" | "coverImage"
+>;
+
+/**
+ * The multi-step recipe form, shared by "Add Recipe" (no `recipe`) and
+ * "Edit Recipe" (with `recipe`), so both get the same validation and errors.
+ */
+export function RecipeForm({ recipe }: { recipe?: EditableRecipe }) {
+  const isEdit = Boolean(recipe);
   const [currentStep, setCurrentStep] = useState<Step>("basics");
-  const [ingredients, setIngredients] = useState<string[]>(recipe.ingredients?.length ? recipe.ingredients : [""]);
-  const [steps, setSteps] = useState<string[]>(recipe.steps?.length ? recipe.steps : [""]);
-  const [isPublic, setIsPublic] = useState(recipe.isPublic);
-  const [tags, setTags] = useState<string[]>(recipe.tags || []);
+  const [ingredients, setIngredients] = useState<string[]>(recipe?.ingredients.length ? recipe.ingredients : [""]);
+  const [steps, setSteps] = useState<string[]>(recipe?.steps.length ? recipe.steps : [""]);
+  const [isPublic, setIsPublic] = useState(recipe?.isPublic ?? true);
+  const [tags, setTags] = useState<string[]>(recipe?.tags ?? []);
   const [tagInput, setTagInput] = useState("");
   const [isPending, startTransition] = useTransition();
   const [stepError, setStepError] = useState<string | null>(null);
@@ -35,6 +49,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
   const isFirst = currentIdx === 0;
   const isLast = currentIdx === STEP_ORDER.length - 1;
 
+  /** Returns an error message if the current step is missing required fields. */
   const validateStep = (step: Step): string | null => {
     const form = formRef.current;
     if (!form) return null;
@@ -96,6 +111,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formRef.current) return;
+    // Validate all required steps before final submit
     for (const step of ["basics", "story"] as Step[]) {
       const err = validateStep(step);
       if (err) {
@@ -108,32 +124,18 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
     setStepError(null);
     setSubmitError(null);
     const formData = new FormData(formRef.current);
+    // Serialize dynamic arrays as newline-delimited strings
     formData.set("ingredients", ingredients.filter(Boolean).join("\n"));
     formData.set("steps", steps.filter(Boolean).join("\n"));
     formData.set("tags", tags.join(","));
     formData.set("isPublic", String(isPublic));
     startTransition(async () => {
-      try {
-        await updateRecipe(recipe.id, formData);
-      } catch (err: unknown) {
-        const isRedirect =
-          (err instanceof Error && err.message.includes("NEXT_REDIRECT")) ||
-          (typeof err === "object" && err !== null && "digest" in err && String((err as Record<string, unknown>).digest).includes("NEXT_REDIRECT"));
-
-        if (isRedirect) {
-          throw err;
-        }
-
-        let message = "Something went wrong. Please try again.";
-        if (err instanceof Error) {
-          message = err.message;
-        } else if (typeof err === "object" && err !== null && "message" in err) {
-          message = String((err as Record<string, unknown>).message);
-        } else if (typeof err === "string") {
-          message = err;
-        }
-        setSubmitError(message);
-        setCurrentStep("basics");
+      // On success the action redirects; it only returns when something went wrong.
+      const result: RecipeActionResult = recipe
+        ? await updateRecipe(recipe.id, formData)
+        : await createRecipe(formData);
+      if (result?.error) {
+        setSubmitError(result.error);
       }
     });
   };
@@ -143,7 +145,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
       <div className="min-h-screen pt-20 flex flex-col items-center justify-center bg-beige px-6 text-center">
         <div className="text-6xl mb-6 animate-bounce">🥘</div>
         <h1 className="font-playfair font-bold text-4xl text-dark-green mb-4">
-          Updating your recipe…
+          {isEdit ? "Updating your recipe…" : "Saving your recipe…"}
         </h1>
         <p className="text-dark-green/65 text-lg mb-8 max-w-md font-inter">
           Preserving the story for generations to come.
@@ -158,17 +160,17 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
       <div className="bg-dark-green text-beige py-10 px-6 md:px-10">
         <div className="max-w-3xl mx-auto">
           <Link
-            href={`/recipes/${recipe.id}`}
+            href={recipe ? `/recipes/${recipe.id}` : "/dashboard"}
             className="flex items-center gap-2 text-beige/60 hover:text-beige text-sm mb-4 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Recipe
+            {isEdit ? "Back to Recipe" : "Back to Dashboard"}
           </Link>
           <h1 className="font-playfair font-bold text-4xl text-beige">
-            Edit Recipe
+            {isEdit ? "Edit Recipe" : "Preserve a Recipe"}
           </h1>
           <p className="text-beige/60 mt-1 font-inter">
-            Update your family recipe details.
+            {isEdit ? "Update your family recipe details." : "Tell the story behind the food. Make it last forever."}
           </p>
         </div>
       </div>
@@ -193,7 +195,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                       ? "bg-dark-green text-beige scale-110"
                       : STEP_ORDER.indexOf(currentStep) > i
                       ? "bg-moss-green text-beige"
-                      : "bg-[#d4d0a8] text-dark-green/50"
+                      : "bg-line text-dark-green/50"
                   )}
                 >
                   {STEP_ORDER.indexOf(currentStep) > i ? "✓" : i + 1}
@@ -211,7 +213,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                     "h-0.5 flex-1 mx-2 transition-all duration-300",
                     STEP_ORDER.indexOf(currentStep) > i
                       ? "bg-moss-green"
-                      : "bg-[#d4d0a8]"
+                      : "bg-line"
                   )}
                 />
               )}
@@ -239,8 +241,8 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                 <input
                   id="recipe-title-input"
                   name="title"
+                  defaultValue={recipe?.title}
                   type="text"
-                  defaultValue={recipe.title}
                   placeholder="e.g. Grandma's Masala Chai"
                   className="input-abuela"
                   required
@@ -253,7 +255,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                 <textarea
                   id="recipe-description-input"
                   name="description"
-                  defaultValue={recipe.description || ""}
+                  defaultValue={recipe?.description ?? ""}
                   placeholder="What makes this recipe special? (1–2 sentences)"
                   className="input-abuela resize-none"
                   rows={2}
@@ -265,7 +267,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Category *
                   </label>
-                  <select id="recipe-category-select" name="category" defaultValue={recipe.category} className="input-abuela" required>
+                  <select id="recipe-category-select" name="category" defaultValue={recipe?.category ?? ""} className="input-abuela" required>
                     <option value="">Select…</option>
                     {CATEGORIES.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -276,7 +278,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Cuisine *
                   </label>
-                  <select id="recipe-cuisine-select" name="cuisine" defaultValue={recipe.cuisine} className="input-abuela" required>
+                  <select id="recipe-cuisine-select" name="cuisine" defaultValue={recipe?.cuisine ?? ""} className="input-abuela" required>
                     <option value="">Select…</option>
                     {CUISINES.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -289,19 +291,19 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Prep Time (min)
                   </label>
-                  <input id="recipe-prep-time-input" name="prepTime" type="number" defaultValue={recipe.prepTime} min={0} placeholder="15" className="input-abuela" />
+                  <input id="recipe-prep-time-input" name="prepTime" type="number" defaultValue={recipe?.prepTime} min={0} max={1440} placeholder="15" className="input-abuela" />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Cook Time (min)
                   </label>
-                  <input id="recipe-cook-time-input" name="cookTime" type="number" defaultValue={recipe.cookTime} min={0} placeholder="30" className="input-abuela" />
+                  <input id="recipe-cook-time-input" name="cookTime" type="number" defaultValue={recipe?.cookTime} min={0} max={1440} placeholder="30" className="input-abuela" />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Servings
                   </label>
-                  <input id="recipe-servings-input" name="servings" type="number" defaultValue={recipe.servings} min={1} placeholder="4" className="input-abuela" />
+                  <input id="recipe-servings-input" name="servings" type="number" defaultValue={recipe?.servings} min={1} max={100} placeholder="4" className="input-abuela" />
                 </div>
               </div>
               <div>
@@ -314,7 +316,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                       key={d}
                       className="flex items-center gap-2 cursor-pointer font-inter text-sm text-dark-green/70"
                     >
-                      <input type="radio" name="difficulty" defaultChecked={recipe.difficulty === d} value={d} className="accent-moss-green" />
+                      <input type="radio" name="difficulty" value={d} defaultChecked={(recipe?.difficulty ?? "Easy") === d} className="accent-moss-green" />
                       {d}
                     </label>
                   ))}
@@ -332,8 +334,8 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                   <input
                     id="recipe-loved-one-name-input"
                     name="lovedOneName"
+                    defaultValue={recipe?.lovedOneName}
                     type="text"
-                    defaultValue={recipe.lovedOneName}
                     placeholder="e.g. Grandma, Mom, Dad"
                     className="input-abuela"
                     required
@@ -346,8 +348,8 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                   <input
                     id="recipe-relationship-input"
                     name="relationship"
+                    defaultValue={recipe?.relationship}
                     type="text"
-                    defaultValue={recipe.relationship}
                     placeholder="e.g. Grandmother, Father"
                     className="input-abuela"
                     required
@@ -364,7 +366,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                 <textarea
                   id="recipe-story-input"
                   name="story"
-                  defaultValue={recipe.story || ""}
+                  defaultValue={recipe?.story ?? ""}
                   placeholder="Every Sunday, Nani would wake before dawn and start brewing chai. The whole house smelled of cardamom and ginger before any of us opened our eyes…"
                   className="input-abuela resize-none"
                   rows={8}
@@ -382,13 +384,15 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                   accept="image/*"
                   className="input-abuela file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-moss-green/10 file:text-moss-green hover:file:bg-moss-green/20"
                 />
-                <input type="hidden" name="coverImageStr" value={recipe.coverImage || ""} />
                 <p className="text-xs text-dark-green/40 mt-1 font-inter">
-                  Upload a photo or leave blank to keep the current image.
+                  {isEdit
+                    ? "Upload a photo or leave blank to keep the current image."
+                    : "Upload a photo or leave blank for a default image."}
                 </p>
-                {recipe.coverImage && (
-                   // eslint-disable-next-line @next/next/no-img-element
-                   <img src={recipe.coverImage} alt="Current cover" className="mt-2 w-32 h-32 object-cover rounded-md" />
+                {recipe?.coverImage && (
+                  <div className="relative mt-2 w-32 h-32 rounded-xl overflow-hidden border border-line">
+                    <Image src={recipe.coverImage} alt="Current cover photo" fill sizes="128px" className="object-cover" />
+                  </div>
                 )}
               </div>
             </div>
@@ -489,7 +493,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                 <textarea
                   id="recipe-tips-input"
                   name="tips"
-                  defaultValue={recipe.tips || ""}
+                  defaultValue={recipe?.tips ?? ""}
                   placeholder="Any special technique, secret ingredient, or advice?"
                   className="input-abuela resize-none"
                   rows={3}
@@ -583,7 +587,7 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                 <textarea
                   id="recipe-notes-input"
                   name="notes"
-                  defaultValue={recipe.notes || ""}
+                  defaultValue={recipe?.notes ?? ""}
                   placeholder="Storage tips, variations, or anything else worth noting…"
                   className="input-abuela resize-none"
                   rows={3}
@@ -591,10 +595,11 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
               </div>
 
               {/* Summary */}
-              <div className="bg-cream-50 border border-[#d4d0a8] rounded-xl p-5 text-sm text-dark-green/60 font-inter">
-                <p className="font-semibold text-dark-green mb-1">Ready to update?</p>
+              <div className="bg-cream-50 border border-line rounded-xl p-5 text-sm text-dark-green/60 font-inter">
+                <p className="font-semibold text-dark-green mb-1">{isEdit ? "Ready to update?" : "Ready to publish?"}</p>
                 <p>
                   Your recipe will be {isPublic ? "visible to the world" : "private to you"}.
+                  You can always change this later.
                 </p>
               </div>
             </div>
@@ -607,14 +612,14 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
             </div>
           )}
           {submitError && (
-            <div className="mt-6 flex items-center gap-2 bg-red-50 border border-red-200 text-red-600 rounded-xl px-4 py-3 text-sm font-inter">
+            <div role="alert" className="mt-6 flex items-center gap-2 bg-rosy-brown/10 border border-rosy-brown/40 text-dark-green rounded-xl px-4 py-3 text-sm font-inter">
               <span>❌</span>
               <span>{submitError}</span>
             </div>
           )}
 
           {/* Navigation buttons */}
-          <div className="flex items-center justify-between mt-10 pt-6 border-t border-[#d4d0a8]">
+          <div className="flex items-center justify-between mt-6 pt-6 border-t border-line">
             <button
               type="button"
               onClick={goPrev}
@@ -635,9 +640,9 @@ export default function EditRecipeForm({ recipe }: { recipe: Recipe }) {
                 type="submit"
                 id="recipe-submit-btn"
                 disabled={isPending}
-                className="btn-primary"
+                className="btn-primary disabled:opacity-70"
               >
-                {isPending ? "Updating..." : "Update Recipe"}
+                {isEdit ? "Update Recipe" : "Preserve Recipe ❤️"}
               </button>
             ) : (
               <button

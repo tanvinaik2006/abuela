@@ -1,4 +1,4 @@
-import { getPublicRecipes, CATEGORIES, CUISINES, DIFFICULTIES } from "@/lib/data";
+import { getFilteredPublicRecipes, CATEGORIES, CUISINES, DIFFICULTIES, MAX_TIME_FILTERS } from "@/lib/data";
 import { RecipeCard } from "@/components/recipe/RecipeCard";
 import { SearchBar } from "@/components/ui/SearchBar";
 import Link from "next/link";
@@ -11,31 +11,43 @@ export const metadata: Metadata = {
   description: "Explore all public family recipes — from grandmothers' biryanis to fathers' pastas. Every recipe has a story.",
 };
 
+type FilterKey = "category" | "cuisine" | "difficulty" | "maxTime";
+type Filters = Partial<Record<FilterKey, string>>;
+
 interface BrowsePageProps {
-  searchParams: Promise<{
-    category?: string;
-    cuisine?: string;
-    difficulty?: string;
-  }>;
+  searchParams: Promise<Filters>;
+}
+
+/** Builds a /recipes URL with `key` set to `value` (or removed when it is already active). */
+function filterHref(current: Filters, key: FilterKey, value: string) {
+  const next = new URLSearchParams();
+  for (const [k, v] of Object.entries(current)) {
+    if (v && k !== key) next.set(k, v);
+  }
+  if (current[key] !== value) next.set(key, value);
+  const qs = next.toString();
+  return qs ? `/recipes?${qs}` : "/recipes";
 }
 
 export default async function BrowseRecipesPage({ searchParams }: BrowsePageProps) {
   const params = await searchParams;
-  const { category, cuisine, difficulty } = params;
+  // Ignore values that aren't real options (e.g. hand-edited URLs).
+  const filters: Filters = {
+    category: CATEGORIES.find((c) => c === params.category),
+    cuisine: CUISINES.find((c) => c === params.cuisine),
+    difficulty: DIFFICULTIES.find((d) => d === params.difficulty),
+    maxTime: MAX_TIME_FILTERS.find((t) => String(t.minutes) === params.maxTime)?.minutes.toString(),
+  };
+  const { category, cuisine, difficulty, maxTime } = filters;
 
-  let recipes = await getPublicRecipes();
+  const recipes = await getFilteredPublicRecipes({
+    category,
+    cuisine,
+    difficulty,
+    maxTime: maxTime ? Number(maxTime) : undefined,
+  });
 
-  if (category) {
-    recipes = recipes.filter((r) => r.category === category);
-  }
-  if (cuisine) {
-    recipes = recipes.filter((r) => r.cuisine === cuisine);
-  }
-  if (difficulty) {
-    recipes = recipes.filter((r) => r.difficulty === difficulty);
-  }
-
-  const activeFilters = [category, cuisine, difficulty].filter(Boolean);
+  const activeFilters = Object.values(filters).filter(Boolean);
 
   return (
     <div className="min-h-screen pt-20">
@@ -84,7 +96,7 @@ export default async function BrowseRecipesPage({ searchParams }: BrowsePageProp
                 {CATEGORIES.map((cat) => (
                   <Link
                     key={cat}
-                    href={`/recipes?category=${cat}${cuisine ? `&cuisine=${cuisine}` : ""}${difficulty ? `&difficulty=${difficulty}` : ""}`}
+                    href={filterHref(filters, "category", cat)}
                     id={`filter-category-${cat.toLowerCase()}`}
                     className={cn(
                       "text-sm px-3 py-2 rounded-lg transition-all duration-200 font-inter",
@@ -108,8 +120,8 @@ export default async function BrowseRecipesPage({ searchParams }: BrowsePageProp
                 {CUISINES.map((c) => (
                   <Link
                     key={c}
-                    href={`/recipes?cuisine=${c}${category ? `&category=${category}` : ""}${difficulty ? `&difficulty=${difficulty}` : ""}`}
-                    id={`filter-cuisine-${c.toLowerCase()}`}
+                    href={filterHref(filters, "cuisine", c)}
+                    id={`filter-cuisine-${c.toLowerCase().replace(/\s+/g, "-")}`}
                     className={cn(
                       "text-sm px-3 py-2 rounded-lg transition-all duration-200 font-inter",
                       cuisine === c
@@ -124,7 +136,7 @@ export default async function BrowseRecipesPage({ searchParams }: BrowsePageProp
             </div>
 
             {/* Difficulty */}
-            <div>
+            <div className="mb-6">
               <h3 className="text-xs font-semibold uppercase tracking-widest text-dark-green/50 mb-3 font-inter">
                 Difficulty
               </h3>
@@ -132,7 +144,7 @@ export default async function BrowseRecipesPage({ searchParams }: BrowsePageProp
                 {DIFFICULTIES.map((d) => (
                   <Link
                     key={d}
-                    href={`/recipes?difficulty=${d}${category ? `&category=${category}` : ""}${cuisine ? `&cuisine=${cuisine}` : ""}`}
+                    href={filterHref(filters, "difficulty", d)}
                     id={`filter-difficulty-${d.toLowerCase()}`}
                     className={cn(
                       "text-sm px-3 py-2 rounded-lg transition-all duration-200 font-inter",
@@ -142,6 +154,30 @@ export default async function BrowseRecipesPage({ searchParams }: BrowsePageProp
                     )}
                   >
                     {d}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* Total time */}
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-dark-green/50 mb-3 font-inter">
+                Ready In
+              </h3>
+              <div className="flex flex-col gap-1.5">
+                {MAX_TIME_FILTERS.map((t) => (
+                  <Link
+                    key={t.minutes}
+                    href={filterHref(filters, "maxTime", String(t.minutes))}
+                    id={`filter-time-${t.minutes}`}
+                    className={cn(
+                      "text-sm px-3 py-2 rounded-lg transition-all duration-200 font-inter",
+                      maxTime === String(t.minutes)
+                        ? "bg-dark-green text-beige font-semibold"
+                        : "text-dark-green/70 hover:bg-muted hover:text-dark-green"
+                    )}
+                  >
+                    {t.label}
                   </Link>
                 ))}
               </div>

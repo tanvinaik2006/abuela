@@ -1,9 +1,9 @@
 import { auth } from "@/auth";
-import { getRecipeById, getPublicRecipes, formatTime, DIFFICULTY_COLORS } from "@/lib/data";
+import { getViewableRecipe, getRelatedRecipes, formatTime, DIFFICULTY_COLORS } from "@/lib/data";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, Users, ChefHat, Heart, ArrowLeft } from "lucide-react";
+import { Clock, Users, ChefHat, Heart, ArrowLeft, CalendarDays } from "lucide-react";
 import { RecipeCard } from "@/components/recipe/RecipeCard";
 import { RecipeActions } from "@/components/recipe/RecipeActions";
 import type { Metadata } from "next";
@@ -15,29 +15,41 @@ interface RecipePageProps {
 
 export async function generateMetadata({ params }: RecipePageProps): Promise<Metadata> {
   const { id } = await params;
-  const recipe = await getRecipeById(id);
+  const session = await auth();
+  const recipe = await getViewableRecipe(id, session?.user?.id);
   if (!recipe) return { title: "Recipe Not Found" };
+  const description =
+    recipe.description ?? `${recipe.lovedOneName}'s ${recipe.title}, preserved on ABUELA.`;
   return {
     title: recipe.title,
-    description: recipe.description ?? undefined,
+    description,
+    // Keep private recipes out of search engines.
+    robots: recipe.isPublic ? undefined : { index: false, follow: false },
+    openGraph: {
+      title: recipe.title,
+      description,
+      type: "article",
+      images: [{ url: recipe.coverImage, alt: recipe.title }],
+    },
   };
 }
 
-// generateStaticParams removed — data is now fetched dynamically from the database
-
 export default async function RecipePage({ params }: RecipePageProps) {
   const { id } = await params;
-  const recipe = await getRecipeById(id);
   const session = await auth();
+  // Private recipes are only visible to their author; everyone else gets a 404.
+  const recipe = await getViewableRecipe(id, session?.user?.id);
 
   if (!recipe) {
     notFound();
   }
 
-  const allRecipes = await getPublicRecipes();
-  const related = allRecipes
-    .filter((r) => r.id !== recipe.id && (r.cuisine === recipe.cuisine || r.category === recipe.category))
-    .slice(0, 3);
+  const related = await getRelatedRecipes(recipe);
+  const createdOn = recipe.createdAt.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 
   const totalTime = recipe.prepTime + recipe.cookTime;
 
@@ -91,7 +103,7 @@ export default async function RecipePage({ params }: RecipePageProps) {
           <div className="flex-1 min-w-0">
 
             {/* Author + Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-10 pb-8 border-b border-[#d4d0a8]">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-10 pb-8 border-b border-line">
               <div className="flex items-center gap-3">
                 {recipe.author?.image && (
                   <Image
@@ -115,7 +127,7 @@ export default async function RecipePage({ params }: RecipePageProps) {
                   authorId={recipe.authorId}
                   currentUserId={session?.user?.id}
                 />
-                <div className="flex items-center gap-1.5 text-sm font-semibold text-rosy-brown">
+                <div className="flex items-center gap-1.5 text-sm font-semibold text-rosy-brown" aria-label={`${recipe.likes} likes`}>
                   <Heart className="w-4 h-4 fill-rosy-brown" />
                   {recipe.likes}
                 </div>
@@ -130,7 +142,7 @@ export default async function RecipePage({ params }: RecipePageProps) {
                   The Story Behind This Recipe
                 </h2>
               </div>
-              <div className="bg-cream-50 border border-[#d4d0a8] rounded-2xl p-6 md:p-8">
+              <div className="bg-cream-50 border border-line rounded-2xl p-6 md:p-8">
                 <div className="flex items-start gap-4 mb-4">
                   <div>
                     <p className="font-playfair font-bold text-lg text-dark-green">
@@ -140,9 +152,11 @@ export default async function RecipePage({ params }: RecipePageProps) {
                   </div>
                   <div className="ml-auto text-3xl">❤️</div>
                 </div>
-                <blockquote className="text-dark-green/80 text-base leading-relaxed font-inter italic border-l-4 border-rosy-brown/30 pl-4">
-                  {recipe.story}
-                </blockquote>
+                {recipe.story && (
+                  <blockquote className="text-dark-green/80 text-base leading-relaxed font-inter italic border-l-4 border-rosy-brown/30 pl-4 whitespace-pre-line">
+                    {recipe.story}
+                  </blockquote>
+                )}
               </div>
             </div>
 
@@ -219,7 +233,7 @@ export default async function RecipePage({ params }: RecipePageProps) {
               {recipe.tags.map((tag) => (
                 <Link
                   key={tag}
-                  href={`/search?q=${tag}`}
+                  href={`/search?q=${encodeURIComponent(tag)}`}
                   className="badge badge-green text-xs capitalize hover:bg-moss-green hover:text-beige transition-colors"
                 >
                   #{tag}
@@ -243,6 +257,7 @@ export default async function RecipePage({ params }: RecipePageProps) {
                     { icon: <Clock className="w-4 h-4" />, label: "Total Time", value: formatTime(totalTime) },
                     { icon: <Users className="w-4 h-4" />, label: "Servings", value: `${recipe.servings} people` },
                     { icon: <ChefHat className="w-4 h-4" />, label: "Difficulty", value: recipe.difficulty },
+                    { icon: <CalendarDays className="w-4 h-4" />, label: "Added", value: createdOn },
                   ].map(({ icon, label, value }) => (
                     <div key={label} className="flex items-center justify-between text-sm font-inter">
                       <span className="flex items-center gap-2 text-dark-green/50">
@@ -274,7 +289,7 @@ export default async function RecipePage({ params }: RecipePageProps) {
 
       {/* ---- RELATED RECIPES ---- */}
       {related.length > 0 && (
-        <section className="py-16 px-6 md:px-10 bg-dark-green/5 border-t border-[#d4d0a8]">
+        <section className="py-16 px-6 md:px-10 bg-dark-green/5 border-t border-line">
           <div className="max-w-7xl mx-auto">
             <h2 className="font-playfair font-bold text-3xl text-dark-green mb-8">
               You Might Also Love

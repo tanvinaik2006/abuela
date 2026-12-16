@@ -24,9 +24,9 @@ export function SearchBar({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (query.trim()) {
-      router.push(`/search?q=${encodeURIComponent(query.trim())}`);
-    }
+    const q = query.trim();
+    // An empty search shows every public recipe.
+    router.push(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
   };
 
   const handleClear = () => {
@@ -43,8 +43,9 @@ export function SearchBar({
             <Search className="ml-5 text-dark-green/40 w-5 h-5 flex-shrink-0" />
             <input
               ref={inputRef}
-              type="text"
+              type="search"
               id="hero-search-input"
+              aria-label="Search recipes"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={placeholder}
@@ -81,8 +82,9 @@ export function SearchBar({
       <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-dark-green/40 w-4 h-4" />
       <input
         ref={inputRef}
-        type="text"
+        type="search"
         id="search-input"
+        aria-label="Search recipes"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={placeholder}

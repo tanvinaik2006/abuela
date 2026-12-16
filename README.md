@@ -44,8 +44,9 @@ abuela/
 ├── app/
 │   ├── actions/          # Server Actions (auth, recipe CRUD)
 │   ├── api/auth/         # NextAuth catch-all route handler
-│   ├── dashboard/        # Authenticated user dashboard
-│   │   └── new/          # Create-a-recipe form
+│   ├── dashboard/        # Authenticated user dashboard (search own recipes)
+│   │   ├── new/          # Create-a-recipe page
+│   │   └── edit/[id]/    # Edit-a-recipe page (owner only)
 │   ├── login/            # Login page
 │   ├── register/         # Registration page
 │   ├── recipes/          # Public recipe listing
@@ -54,14 +55,16 @@ abuela/
 │   ├── layout.tsx        # Root layout (Navbar + Footer)
 │   ├── page.tsx          # Landing / home page
 │   ├── not-found.tsx     # Custom 404 page
-│   └── globals.css       # Global styles & Tailwind directives
+│   └── globals.css       # Global styles + Tailwind v4 @theme (brand tokens)
 ├── components/
 │   ├── layout/           # Navbar, Footer
-│   ├── recipe/           # RecipeCard, RecipeActions
+│   ├── auth/             # AuthShell, LoginForm, RegisterForm
+│   ├── recipe/           # RecipeCard, RecipeActions, RecipeForm (shared new/edit form)
 │   └── ui/               # Logo, SearchBar
 ├── lib/
 │   ├── prisma.ts         # PrismaClient singleton (pg adapter)
-│   ├── data.ts           # Data-fetching helpers (server-only)
+│   ├── data.ts           # Data-fetching helpers (server-only, privacy-aware)
+│   ├── cloudinary.ts     # Image upload helper
 │   ├── constants.ts      # Shared constants (categories, cuisines, etc.)
 │   └── utils.ts          # cn() utility (clsx + tailwind-merge)
 ├── prisma/
@@ -69,10 +72,9 @@ abuela/
 │   └── seed.ts           # Seed script with sample recipes
 ├── auth.ts               # NextAuth main config (providers, adapter)
 ├── auth.config.ts        # Auth edge config (callbacks, pages)
-├── middleware.ts          # Route protection middleware
+├── proxy.ts              # Route protection (Next 16 name for middleware)
 ├── prisma.config.ts      # Prisma CLI config (migration paths, datasource URL)
 ├── next.config.ts        # Next.js config (external packages, image domains)
-├── tailwind.config.ts    # Custom brand palette & design tokens
 ├── .env.example          # ⬅ Example environment variables
 └── package.json
 ```
@@ -83,7 +85,7 @@ abuela/
 
 ### Prerequisites
 
-- **Node.js** ≥ 18 (LTS recommended)
+- **Node.js** ≥ 20.9 (required by Next.js 16)
 - **npm** (comes with Node) — or yarn / pnpm / bun
 - **PostgreSQL** — running locally or a hosted instance (e.g. [Neon](https://neon.tech), [Supabase](https://supabase.com), [Railway](https://railway.app))
 
@@ -105,10 +107,10 @@ npm install
 Copy the example file and fill in your real values:
 
 ```bash
-cp .env.example .env.local
+cp .env.example .env
 ```
 
-Open `.env.local` and configure:
+Open `.env` and configure (Prisma's CLI and the seed script read `.env`):
 
 | Variable | Required | Description |
 | --- | --- | --- |
@@ -116,7 +118,7 @@ Open `.env.local` and configure:
 | `AUTH_SECRET` | ✅ | Random secret for Auth.js sessions (run `npx auth secret` to generate) |
 | `DATABASE_URL` | ❌ | Fallback DB URL (only if `POSTGRES_PRISMA_URL` is not set) |
 | `NEXTAUTH_URL` | ❌ | App base URL — set in production, auto-detected locally |
-| `CLOUDINARY_*` | ❌ | Only if you enable Cloudinary image uploads |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | ⚠️ | Needed for photo uploads. Without them recipes still save, but choosing a photo shows an error |
 
 > **💡 Tip:** Generate an auth secret quickly with:
 > ```bash
@@ -140,7 +142,7 @@ npx prisma db push
 
 ### 5. Seed the database (optional)
 
-The seed script populates the database with 6 beautifully crafted sample recipes:
+The seed script adds sample recipes, each owned by a demo account named after its author (e.g. `priya.sharma@example.com`). All demo accounts sign in with the password `abuela-demo`.
 
 ```bash
 npx tsx prisma/seed.ts
@@ -201,7 +203,7 @@ Recipes include rich fields like `story` (the personal narrative), `lovedOneName
 
 ## 🎨 Design System
 
-The app uses a custom warm, organic brand palette defined in `tailwind.config.ts`:
+The app uses a custom warm, organic brand palette defined in the `@theme` block of `app/globals.css` (Tailwind v4 — there is no `tailwind.config.ts`):
 
 | Token | Color | Hex |
 | --- | --- | --- |
@@ -210,8 +212,9 @@ The app uses a custom warm, organic brand palette defined in `tailwind.config.ts
 | **Beige** | 🟡 | `#F7F4D5` |
 | **Rosy Brown** | 🌸 | `#D3968C` |
 | **Midnight Green** | 🌊 | `#105666` |
+| **Line** (borders) | 🟤 | `#d4d0a8` |
 
-Typography pairs **Playfair Display** (elegant serif for headings) with **Inter** (clean sans-serif for body text). Custom animations include `fade-in`, `slide-up`, `float`, and `shimmer`.
+Typography pairs **Playfair Display** (elegant serif for headings) with **Inter** (clean sans-serif for body text). Custom animations include `fade-in`, `slide-up`, `float`, and `scale-in`.
 
 ---
 
@@ -226,7 +229,7 @@ Typography pairs **Playfair Display** (elegant serif for headings) with **Inter*
 
 ### Other platforms
 
-The app runs anywhere that supports Node.js 18+. Make sure to:
+The app runs anywhere that supports Node.js 20.9+. Make sure to:
 1. Set all required environment variables.
 2. Run `npx prisma generate` before building.
 3. Run `npx prisma db push` or `npx prisma migrate deploy` against your production database.
@@ -237,9 +240,10 @@ The app runs anywhere that supports Node.js 18+. Make sure to:
 
 - **Prisma client generation** — The `build` script includes `prisma generate`, so deploys work out of the box. If you see "PrismaClient not generated" errors locally, run `npx prisma generate`.
 - **Hot reload & Prisma** — The singleton pattern in `lib/prisma.ts` prevents connection pool exhaustion during Next.js hot reloads in dev.
-- **Image domains** — `next.config.ts` allows remote images from `images.unsplash.com` and `i.pravatar.cc`. Add your own domains (e.g., Cloudinary) there if needed.
+- **Image domains** — `next.config.ts` allows remote images from `images.unsplash.com`, `i.pravatar.cc` and `res.cloudinary.com`. Add any other image hosts there.
+- **Privacy** — Use `getViewableRecipe()` from `lib/data.ts` whenever a page shows a single recipe; it hides private recipes from everyone but their author.
 - **Seeding is idempotent** — The seed script uses `upsert`, so running it multiple times won't create duplicates.
-- **Edge middleware** — `auth.config.ts` is the edge-compatible subset of the auth config. Don't import Prisma or `pg` there.
+- **Proxy (formerly middleware)** — `auth.config.ts` is the subset of the auth config used by `proxy.ts`. Don't import Prisma or `pg` there.
 
 ---
 

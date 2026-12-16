@@ -19,7 +19,7 @@ export function RecipeActions({
   currentUserId,
 }: RecipeActionsProps) {
   const [isPending, startTransition] = useTransition();
-  const isAuthor = currentUserId === authorId;
+  const isAuthor = Boolean(currentUserId) && currentUserId === authorId;
 
   const handleShare = async () => {
     if (navigator.share) {
@@ -38,8 +38,10 @@ export function RecipeActions({
 
   const handleDelete = () => {
     if (window.confirm("Are you sure you want to delete this recipe? This action cannot be undone.")) {
-      startTransition(() => {
-        deleteRecipe(recipeId);
+      startTransition(async () => {
+        // On success the action redirects to the dashboard.
+        const result = await deleteRecipe(recipeId);
+        if (result?.error) alert(result.error);
       });
     }
   };
@@ -50,7 +52,7 @@ export function RecipeActions({
         <>
           <Link
             href={`/dashboard/edit/${recipeId}`}
-            className="flex items-center gap-2 text-sm text-dark-green/60 hover:text-dark-green border border-[#d4d0a8] px-3 py-2 rounded-lg transition-all hover:border-dark-green"
+            className="flex items-center gap-2 text-sm text-dark-green/60 hover:text-dark-green border border-line px-3 py-2 rounded-lg transition-all hover:border-dark-green"
           >
             <Pencil className="w-4 h-4" />
             Edit
@@ -58,7 +60,7 @@ export function RecipeActions({
           <button
             onClick={handleDelete}
             disabled={isPending}
-            className="flex items-center gap-2 text-sm text-rosy-brown hover:text-red-700 border border-[#d4d0a8] px-3 py-2 rounded-lg transition-all hover:border-red-700 disabled:opacity-50"
+            className="flex items-center gap-2 text-sm text-rosy-brown hover:text-red-700 border border-line px-3 py-2 rounded-lg transition-all hover:border-red-700 disabled:opacity-50"
           >
             <Trash2 className="w-4 h-4" />
             Delete
@@ -68,7 +70,7 @@ export function RecipeActions({
       <button
         id="recipe-share-btn"
         onClick={handleShare}
-        className="flex items-center gap-2 text-sm text-dark-green/60 hover:text-dark-green border border-[#d4d0a8] px-3 py-2 rounded-lg transition-all hover:border-dark-green"
+        className="flex items-center gap-2 text-sm text-dark-green/60 hover:text-dark-green border border-line px-3 py-2 rounded-lg transition-all hover:border-dark-green"
       >
         <Share2 className="w-4 h-4" />
         Share
@@ -76,7 +78,7 @@ export function RecipeActions({
       <button
         id="recipe-print-btn"
         onClick={handlePrint}
-        className="flex items-center gap-2 text-sm text-dark-green/60 hover:text-dark-green border border-[#d4d0a8] px-3 py-2 rounded-lg transition-all hover:border-dark-green"
+        className="flex items-center gap-2 text-sm text-dark-green/60 hover:text-dark-green border border-line px-3 py-2 rounded-lg transition-all hover:border-dark-green"
       >
         <Printer className="w-4 h-4" />
         Print
