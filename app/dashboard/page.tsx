@@ -1,4 +1,6 @@
 import { getUserRecipes } from "@/lib/data";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
 import { RecipeCard } from "@/components/recipe/RecipeCard";
 import Link from "next/link";
 import {
@@ -7,6 +9,8 @@ import {
   Globe,
   Lock,
   TrendingUp,
+  Pencil,
+  Search,
 } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -15,14 +19,24 @@ export const metadata: Metadata = {
   description: "Manage your family recipe collection.",
 };
 
-import { auth } from "@/auth";
-
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const session = await auth();
   const userId = session?.user?.id;
-  const myRecipes = userId ? await getUserRecipes(userId) : [];
-  const publicCount = myRecipes.filter((r) => r.isPublic).length;
-  const totalLikes = myRecipes.reduce((sum, r) => sum + r.likes, 0);
+  if (!userId) {
+    redirect("/login");
+  }
+
+  const { q } = await searchParams;
+  const query = q?.trim() ?? "";
+  // Stats always cover the whole archive; the grid follows the search.
+  const allMyRecipes = await getUserRecipes(userId);
+  const myRecipes = query ? await getUserRecipes(userId, query) : allMyRecipes;
+  const publicCount = allMyRecipes.filter((r) => r.isPublic).length;
+  const totalLikes = allMyRecipes.reduce((sum, r) => sum + r.likes, 0);
 
   return (
     <div className="min-h-screen pt-20 bg-beige">
@@ -55,7 +69,7 @@ export default async function DashboardPage() {
             {
               icon: <BookOpen className="w-5 h-5" />,
               label: "Total Recipes",
-              value: myRecipes.length,
+              value: allMyRecipes.length,
               color: "bg-dark-green text-beige",
             },
             {
@@ -88,13 +102,31 @@ export default async function DashboardPage() {
         </div>
 
         {/* Recipes list */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <h2 className="font-playfair font-bold text-2xl text-dark-green">
-            My Recipes
+            {query ? `My Recipes matching "${query}"` : "My Recipes"}
           </h2>
+          {allMyRecipes.length > 0 && (
+            <form action="/dashboard" className="relative w-full sm:w-80" role="search">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-dark-green/40 w-4 h-4" />
+              <input
+                type="search"
+                name="q"
+                defaultValue={query}
+                placeholder="Search my recipes…"
+                aria-label="Search my recipes"
+                className="input-abuela pl-10"
+              />
+            </form>
+          )}
         </div>
 
-        {myRecipes.length === 0 ? (
+        {query && myRecipes.length === 0 ? (
+          <div className="card hover:transform-none py-16 text-center">
+            <p className="text-dark-green/60 font-inter mb-4">No recipes in your archive match &quot;{query}&quot;.</p>
+            <Link href="/dashboard" className="btn-secondary text-sm">Show all my recipes</Link>
+          </div>
+        ) : myRecipes.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center card">
             <div className="text-5xl mb-4">🍳</div>
             <h2 className="font-playfair font-bold text-2xl text-dark-green mb-2">
@@ -114,7 +146,7 @@ export default async function DashboardPage() {
             <Link
               href="/dashboard/new"
               id="dashboard-add-recipe-card"
-              className="card border-2 border-dashed border-[#d4d0a8] hover:border-moss-green flex flex-col items-center justify-center gap-3 p-8 text-center min-h-[280px] group cursor-pointer no-underline transition-all duration-300"
+              className="card border-2 border-dashed border-line hover:border-moss-green flex flex-col items-center justify-center gap-3 p-8 text-center min-h-[280px] group cursor-pointer no-underline transition-all duration-300"
             >
               <div className="w-14 h-14 rounded-2xl bg-moss-green/10 flex items-center justify-center group-hover:bg-moss-green transition-all duration-300">
                 <Plus className="w-7 h-7 text-moss-green group-hover:text-beige transition-colors" />
@@ -136,8 +168,17 @@ export default async function DashboardPage() {
                 style={{ animationDelay: `${i * 80}ms` }}
               >
                 <RecipeCard recipe={recipe} />
-                {/* Privacy badge */}
-                <div className="absolute top-3 right-3 bg-white/90 text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
+                {/* Edit shortcut (privacy is changed in the "Publish" step) */}
+                <Link
+                  href={`/dashboard/edit/${recipe.id}`}
+                  aria-label={`Edit ${recipe.title}`}
+                  className="absolute bottom-3 right-3 bg-white/90 hover:bg-white text-dark-green text-xs font-semibold px-2.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm"
+                >
+                  <Pencil className="w-3 h-3" />
+                  Edit
+                </Link>
+                {/* Privacy badge (sits under the likes pill) */}
+                <div className="absolute top-11 right-3 bg-white/90 text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
                   {recipe.isPublic ? (
                     <>
                       <Globe className="w-3 h-3 text-moss-green" />

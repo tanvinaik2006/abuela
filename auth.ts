@@ -18,16 +18,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       authorize: async (credentials) => {
+        // Returning null (rather than throwing) makes Auth.js report a
+        // "CredentialsSignin" error, which the login form shows as
+        // "Invalid email or password."
         if (!credentials?.email || !credentials?.password) {
-          throw new Error("Invalid credentials");
+          return null;
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email as string }
-        });
+        const email = String(credentials.email).trim().toLowerCase();
+        const user = await prisma.user.findUnique({ where: { email } });
 
         if (!user || !user.password) {
-          throw new Error("Invalid credentials");
+          return null;
         }
 
         const passwordsMatch = await bcrypt.compare(
@@ -36,7 +38,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         );
 
         if (!passwordsMatch) {
-          throw new Error("Invalid credentials");
+          return null;
         }
 
         return user;

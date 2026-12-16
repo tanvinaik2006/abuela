@@ -67,12 +67,15 @@ export function Navbar({ session }: { session: Session | null }) {
 
   const user = session?.user;
 
+  // The sign-in and register pages show their own centred logo, so skip the bar there.
+  if (pathname === "/login" || pathname === "/register") return null;
+
   return (
     <header
       className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
         scrolled || !isHomepage
-          ? "glass border-b border-[#d4d0a8] shadow-sm"
+          ? "glass border-b border-line shadow-sm"
           : "bg-transparent"
       )}
     >
@@ -155,8 +158,8 @@ export function Navbar({ session }: { session: Session | null }) {
                 </button>
 
                 {profileOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-52 bg-white border border-[#d4d0a8] rounded-xl shadow-lg py-1 z-50">
-                    <div className="px-4 py-3 border-b border-[#d4d0a8]">
+                  <div className="absolute right-0 top-full mt-2 w-52 bg-white border border-line rounded-xl shadow-lg py-1 z-50">
+                    <div className="px-4 py-3 border-b border-line">
                       <p className="text-xs text-dark-green/50 font-inter">Signed in as</p>
                       <p className="text-sm font-semibold text-dark-green font-inter truncate">
                         {user.name ?? "User"}
@@ -211,7 +214,7 @@ export function Navbar({ session }: { session: Session | null }) {
 
       {/* Mobile Nav */}
       {open && (
-        <div className="md:hidden glass border-t border-[#d4d0a8] animate-slide-up">
+        <div className="md:hidden glass border-t border-line animate-slide-up">
           <div className="px-6 py-4 flex flex-col gap-4">
             {navLinks.map((link) => (
               <Link
@@ -223,7 +226,7 @@ export function Navbar({ session }: { session: Session | null }) {
                 {link.label}
               </Link>
             ))}
-            <hr className="border-[#d4d0a8]" />
+            <hr className="border-line" />
 
             {user ? (
               <>
@@ -237,7 +240,7 @@ export function Navbar({ session }: { session: Session | null }) {
                     <p className="text-xs text-dark-green/40 font-inter">{user.email}</p>
                   </div>
                 </div>
-                <hr className="border-[#d4d0a8]" />
+                <hr className="border-line" />
                 <Link
                   href="/dashboard"
                   onClick={() => setOpen(false)}

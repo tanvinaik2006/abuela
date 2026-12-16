@@ -1,4 +1,9 @@
+import 'dotenv/config';
+import bcrypt from 'bcryptjs';
 import prisma from '../lib/prisma';
+
+// Every demo account created below signs in with this password.
+const DEMO_PASSWORD = 'abuela-demo';
 
 const seedRecipes = [
   {
@@ -27,7 +32,7 @@ const seedRecipes = [
     isPublic: true, coverImage: "https://images.unsplash.com/photo-1563379091339-03246963d651?w=800&q=80", images: [], likes: 412,
     tags: ["biryani", "chicken", "rice", "indian", "sunday", "family"],
     ingredients: ["2 lbs bone-in chicken pieces","2 cups basmati rice, soaked 30 min","2 large onions, thinly sliced","1 cup plain yogurt","4 tbsp ghee (divided)","1 tbsp ginger-garlic paste","2 tsp biryani masala","Salt to taste","Handful of fresh mint & cilantro","Pinch of saffron in 3 tbsp warm milk"],
-    steps: ["Fry sliced onions until golden brown and crispy (barista). Set aside.","Marinate chicken with yogurt, spices, half the fried onions, and ghee for 2+ hours.","Parboil rice with whole spices until 70% cooked. Drain.","Cook marinated chicken until 80% done and masala is thick.","Layer parboiled rice over the chicken. Add mint, cilantro, remaining onions, saffron milk.","Drizzle remaining ghee over top. Seal pot tightly.","Cook on low flame for 25–30 minutes (dum). Rest 10 minutes before serving."],
+    steps: ["Fry sliced onions until golden brown and crispy (birista). Set aside.","Marinate chicken with yogurt, spices, half the fried onions, and ghee for 2+ hours.","Parboil rice with whole spices until 70% cooked. Drain.","Cook marinated chicken until 80% done and masala is thick.","Layer parboiled rice over the chicken. Add mint, cilantro, remaining onions, saffron milk.","Drizzle remaining ghee over top. Seal pot tightly.","Cook on low flame for 25–30 minutes (dum). Rest 10 minutes before serving."],
   },
   {
     title: "Papa's Pasta al Pomodoro",
@@ -88,51 +93,58 @@ const seedRecipes = [
 ];
 
 
-async function main() {
-  console.log('Seeding database with mock recipes...');
+/** "Priya Sharma" -> "priya.sharma@example.com" */
+function demoEmail(name: string) {
+  return `${name.toLowerCase().replace(/[^a-z]+/g, '.').replace(/^\.|\.$/g, '')}@example.com`;
+}
 
-  // Create a default user to own the recipes
-  const defaultUser = await prisma.user.upsert({
-    where: { email: 'test@example.com' },
-    update: {},
-    create: {
-      name: 'Test User',
-      email: 'test@example.com',
-    },
-  });
+async function main() {
+  console.log('Seeding database with sample recipes...');
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   for (const recipe of seedRecipes) {
+    // Each sample recipe belongs to a demo account named after its author,
+    // so "Shared by" always matches the account that owns the recipe.
+    const author = await prisma.user.upsert({
+      where: { email: demoEmail(recipe.authorName) },
+      update: {},
+      create: { name: recipe.authorName, email: demoEmail(recipe.authorName), password: passwordHash },
+    });
+
+    const data = {
+      title: recipe.title,
+      description: recipe.description,
+      story: recipe.story,
+      lovedOneName: recipe.lovedOneName,
+      relationship: recipe.relationship,
+      authorName: author.name ?? recipe.authorName,
+      authorId: author.id,
+      prepTime: recipe.prepTime,
+      cookTime: recipe.cookTime,
+      servings: recipe.servings,
+      difficulty: recipe.difficulty,
+      cuisine: recipe.cuisine,
+      category: recipe.category,
+      tips: recipe.tips || null,
+      notes: recipe.notes || null,
+      isPublic: recipe.isPublic,
+      likes: recipe.likes,
+      coverImage: recipe.coverImage,
+      images: recipe.images || [],
+      tags: recipe.tags,
+      ingredients: recipe.ingredients,
+      steps: recipe.steps,
+    };
+
+    // Re-running the seed refreshes existing sample recipes instead of skipping them.
     await prisma.recipe.upsert({
       where: { slug: recipe.slug },
-      update: {},
-      create: {
-        title: recipe.title,
-        slug: recipe.slug,
-        description: recipe.description,
-        story: recipe.story,
-        lovedOneName: recipe.lovedOneName,
-        relationship: recipe.relationship,
-        authorName: recipe.authorName,
-        authorId: defaultUser.id,
-        prepTime: recipe.prepTime,
-        cookTime: recipe.cookTime,
-        servings: recipe.servings,
-        difficulty: recipe.difficulty,
-        cuisine: recipe.cuisine,
-        category: recipe.category,
-        tips: recipe.tips || null,
-        notes: recipe.notes || null,
-        isPublic: recipe.isPublic,
-        likes: recipe.likes,
-        coverImage: recipe.coverImage,
-        images: recipe.images || [],
-        tags: recipe.tags,
-        ingredients: recipe.ingredients,
-        steps: recipe.steps,
-      },
+      update: data,
+      create: { slug: recipe.slug, ...data },
     });
   }
 
+  console.log(`Demo accounts use the password "${DEMO_PASSWORD}".`);
   console.log('Seeding complete!');
 }
 

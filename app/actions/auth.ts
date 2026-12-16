@@ -7,12 +7,21 @@ import { AuthError } from "next-auth"
 import { redirect } from "next/navigation"
 
 export async function registerUser(formData: FormData) {
-  const name = formData.get("name") as string
-  const email = formData.get("email") as string
-  const password = formData.get("password") as string
+  const name = String(formData.get("name") ?? "").trim()
+  const email = String(formData.get("email") ?? "").trim().toLowerCase()
+  const password = String(formData.get("password") ?? "")
 
   if (!email || !password || !name) {
     return { error: "Missing required fields" }
+  }
+  if (name.length > 100) {
+    return { error: "Name must be 100 characters or fewer" }
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "Please enter a valid email address" }
+  }
+  if (password.length < 6) {
+    return { error: "Password must be at least 6 characters" }
   }
 
   // Check if user already exists
@@ -36,7 +45,7 @@ export async function registerUser(formData: FormData) {
         password: hashedPassword,
       }
     })
-  } catch (error) {
+  } catch {
     return { error: "Something went wrong saving the user" }
   }
 

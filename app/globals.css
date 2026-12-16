@@ -10,9 +10,13 @@
   --color-cream-100: #F7F4D5;
   --color-cream-200: #EEE9B8;
   --color-muted: #EAE7C0;
+  /* Warm sand used for card borders and dividers */
+  --color-line: #d4d0a8;
 
-  --font-playfair: var(--font-playfair), Georgia, serif;
-  --font-inter: var(--font-inter), system-ui, sans-serif;
+  --shadow-warm: 0 4px 24px 0 rgba(211, 150, 140, 0.2);
+
+  --font-playfair: var(--font-playfair-src), Georgia, serif;
+  --font-inter: var(--font-inter-src), system-ui, sans-serif;
 }
 
 /* ============================================
@@ -29,7 +33,7 @@ html {
 body {
   background-color: #F7F4D5;
   color: #0A3323;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-inter-src), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -38,11 +42,11 @@ body {
    TYPOGRAPHY
    ============================================ */
 .font-playfair, h1, h2, h3 {
-  font-family: var(--font-playfair), Georgia, serif;
+  font-family: var(--font-playfair-src), Georgia, serif;
 }
 
 .font-inter {
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-inter-src), system-ui, sans-serif;
 }
 
 /* ============================================
@@ -197,14 +201,14 @@ body {
    ============================================ */
 .prose-abuela {
   color: #0A3323;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-inter-src), system-ui, sans-serif;
   line-height: 1.8;
 }
 
 .prose-abuela h1,
 .prose-abuela h2,
 .prose-abuela h3 {
-  font-family: var(--font-playfair), Georgia, serif;
+  font-family: var(--font-playfair-src), Georgia, serif;
   color: #0A3323;
 }
 
@@ -220,7 +224,7 @@ body {
   border: 1.5px solid #d4d0a8;
   border-radius: 0.75rem;
   padding: 0.75rem 1rem;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-inter-src), system-ui, sans-serif;
   font-size: 0.95rem;
   color: #0A3323;
   width: 100%;
@@ -245,7 +249,7 @@ body {
   color: #F7F4D5;
   padding: 0.75rem 1.75rem;
   border-radius: 999px;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-inter-src), system-ui, sans-serif;
   font-weight: 600;
   font-size: 0.95rem;
   border: none;
@@ -268,7 +272,7 @@ body {
   color: #0A3323;
   padding: 0.75rem 1.75rem;
   border-radius: 999px;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-inter-src), system-ui, sans-serif;
   font-weight: 600;
   font-size: 0.95rem;
   border: 2px solid #0A3323;
@@ -290,7 +294,7 @@ body {
   color: #0A3323;
   padding: 0.75rem 1.75rem;
   border-radius: 999px;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-inter-src), system-ui, sans-serif;
   font-weight: 600;
   font-size: 0.95rem;
   border: none;
@@ -318,7 +322,7 @@ body {
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.025em;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-inter-src), system-ui, sans-serif;
 }
 
 .badge-green {
@@ -389,7 +393,7 @@ body {
   font-weight: 700;
   font-size: 0.875rem;
   flex-shrink: 0;
-  font-family: var(--font-playfair), Georgia, serif;
+  font-family: var(--font-playfair-src), Georgia, serif;
 }
 
 /* ============================================

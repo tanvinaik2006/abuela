@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { getPublicRecipes, CATEGORIES, CUISINES } from "@/lib/data";
+import { getFeaturedRecipes, getPublicRecipes, countPublicRecipes, countPublicCuisines, CATEGORIES, CUISINES } from "@/lib/data";
 import { RecipeCard } from "@/components/recipe/RecipeCard";
 import { SearchBar } from "@/components/ui/SearchBar";
 import {
@@ -33,9 +33,15 @@ const categoryIcons: Record<string, React.ReactNode> = {
 };
 
 export default async function HomePage() {
-  const allRecipes = await getPublicRecipes();
-  const featuredRecipes = allRecipes.slice(0, 3);
-  const recentRecipes = allRecipes.slice(3, 6);
+  const [featuredRecipes, latestRecipes, recipeCount, cuisineCount] = await Promise.all([
+    getFeaturedRecipes(3),
+    getPublicRecipes(6),
+    countPublicRecipes(),
+    countPublicCuisines(),
+  ]);
+  // Avoid showing the same recipe in both "Featured" and "Recently Added".
+  const featuredIds = new Set(featuredRecipes.map((r) => r.id));
+  const recentRecipes = latestRecipes.filter((r) => !featuredIds.has(r.id)).slice(0, 3);
 
   return (
     <div className="min-h-screen">
@@ -109,8 +115,8 @@ export default async function HomePage() {
             style={{ animationDelay: "600ms" }}
           >
             {[
-              { value: `${allRecipes.length}+`, label: "Family Recipes" },
-              { value: "6", label: "Cuisines" },
+              { value: String(recipeCount), label: recipeCount === 1 ? "Family Recipe" : "Family Recipes" },
+              { value: String(cuisineCount), label: cuisineCount === 1 ? "Cuisine" : "Cuisines" },
               { value: "∞", label: "Memories" },
             ].map((stat) => (
               <div key={stat.label} className="text-center">
@@ -171,7 +177,7 @@ export default async function HomePage() {
       {/* ============================================
           ILLUSTRATION + QUOTE SECTION
       ============================================ */}
-      <section className="py-16 px-6 md:px-10 bg-dark-green/5 border-y border-[#d4d0a8]">
+      <section className="py-16 px-6 md:px-10 bg-dark-green/5 border-y border-line">
         <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-12">
           <div className="flex-1 text-center lg:text-left">
             <p className="text-moss-green text-sm font-semibold uppercase tracking-widest mb-4 font-inter">
@@ -223,7 +229,7 @@ export default async function HomePage() {
           {CATEGORIES.map((cat, i) => (
             <Link
               key={cat}
-              href={`/recipes?category=${cat}`}
+              href={`/recipes?category=${encodeURIComponent(cat)}`}
               id={`category-${cat.toLowerCase()}`}
               className="card flex flex-col items-center justify-center gap-3 p-6 text-center group cursor-pointer no-underline"
               style={{
@@ -312,8 +318,8 @@ export default async function HomePage() {
           {CUISINES.map((cuisine) => (
             <Link
               key={cuisine}
-              href={`/recipes?cuisine=${cuisine}`}
-              id={`cuisine-${cuisine.toLowerCase()}`}
+              href={`/recipes?cuisine=${encodeURIComponent(cuisine)}`}
+              id={`cuisine-${cuisine.toLowerCase().replace(/\s+/g, "-")}`}
               className="btn-secondary text-sm"
             >
               {cuisine}
