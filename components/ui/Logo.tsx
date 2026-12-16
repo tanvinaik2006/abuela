@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 
 interface LogoProps {
   className?: string;
-  variant?: "light" | "dark" | "auto";
   scrolled?: boolean;
   showSubtitle?: boolean;
 }

@@ -7,7 +7,7 @@ import type { Recipe as PrismaRecipe, User } from '@prisma/client';
 export type Recipe = PrismaRecipe & { author: User | null };
 
 // Re-export constants from the shared constants file
-export { CATEGORIES, CUISINES, DIFFICULTIES, MAX_TIME_FILTERS, formatTime } from './constants';
+export { CATEGORIES, CUISINES, DIFFICULTIES, DIFFICULTY_COLORS, MAX_TIME_FILTERS, formatTime } from './constants';
 
 const withAuthor = { author: true } as const;
 const newestFirst = { createdAt: 'desc' } as const;

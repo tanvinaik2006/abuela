@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { getViewableRecipe, getRelatedRecipes, formatTime } from "@/lib/data";
+import { getViewableRecipe, getRelatedRecipes, formatTime, DIFFICULTY_COLORS } from "@/lib/data";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,12 +33,6 @@ export async function generateMetadata({ params }: RecipePageProps): Promise<Met
     },
   };
 }
-
-const difficultyColor: Record<string, string> = {
-  Easy: "badge-green",
-  Medium: "badge-teal",
-  Hard: "badge-rosy",
-};
 
 export default async function RecipePage({ params }: RecipePageProps) {
   const { id } = await params;
@@ -88,7 +82,7 @@ export default async function RecipePage({ params }: RecipePageProps) {
         <div className="absolute bottom-0 left-0 right-0 px-6 md:px-10 pb-10 max-w-7xl mx-auto">
           <div className="flex flex-wrap gap-2 mb-4">
             <span className="badge badge-green">{recipe.category}</span>
-            <span className={cn("badge", difficultyColor[recipe.difficulty])}>{recipe.difficulty}</span>
+            <span className={cn("badge", DIFFICULTY_COLORS[recipe.difficulty])}>{recipe.difficulty}</span>
             <span className="badge badge-teal">{recipe.cuisine}</span>
           </div>
           <h1 className="font-playfair font-bold text-4xl md:text-5xl lg:text-6xl text-beige leading-tight mb-3">

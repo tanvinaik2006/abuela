@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Clock, Users, ChefHat, Heart } from "lucide-react";
-import { Recipe, formatTime } from "@/lib/data";
+import { Recipe, formatTime, DIFFICULTY_COLORS } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 interface RecipeCardProps {
@@ -9,12 +9,6 @@ interface RecipeCardProps {
   className?: string;
   variant?: "default" | "compact" | "featured";
 }
-
-const difficultyColor: Record<string, string> = {
-  Easy: "badge-green",
-  Medium: "badge-teal",
-  Hard: "badge-rosy",
-};
 
 export function RecipeCard({
   recipe,
@@ -80,7 +74,7 @@ export function RecipeCard({
           <div className="absolute bottom-0 left-0 right-0 p-6 text-beige">
             <div className="flex gap-2 mb-3">
               <span className="badge badge-rosy text-xs">{recipe.cuisine}</span>
-              <span className={cn("badge text-xs", difficultyColor[recipe.difficulty])}>
+              <span className={cn("badge text-xs", DIFFICULTY_COLORS[recipe.difficulty])}>
                 {recipe.difficulty}
               </span>
             </div>
@@ -159,7 +153,7 @@ export function RecipeCard({
             {recipe.cuisine}
           </span>
           <span className="text-dark-green/30">·</span>
-          <span className={cn("badge text-xs", difficultyColor[recipe.difficulty])}>
+          <span className={cn("badge text-xs", DIFFICULTY_COLORS[recipe.difficulty])}>
             {recipe.difficulty}
           </span>
         </div>

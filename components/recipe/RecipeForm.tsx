@@ -262,7 +262,7 @@ export function RecipeForm({ recipe }: { recipe?: EditableRecipe }) {
                   required
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Category *
@@ -286,24 +286,24 @@ export function RecipeForm({ recipe }: { recipe?: EditableRecipe }) {
                   </select>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Prep Time (min)
                   </label>
-                  <input id="recipe-prep-time-input" name="prepTime" type="number" defaultValue={recipe?.prepTime} min={0} placeholder="15" className="input-abuela" />
+                  <input id="recipe-prep-time-input" name="prepTime" type="number" defaultValue={recipe?.prepTime} min={0} max={1440} placeholder="15" className="input-abuela" />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Cook Time (min)
                   </label>
-                  <input id="recipe-cook-time-input" name="cookTime" type="number" defaultValue={recipe?.cookTime} min={0} placeholder="30" className="input-abuela" />
+                  <input id="recipe-cook-time-input" name="cookTime" type="number" defaultValue={recipe?.cookTime} min={0} max={1440} placeholder="30" className="input-abuela" />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Servings
                   </label>
-                  <input id="recipe-servings-input" name="servings" type="number" defaultValue={recipe?.servings} min={1} placeholder="4" className="input-abuela" />
+                  <input id="recipe-servings-input" name="servings" type="number" defaultValue={recipe?.servings} min={1} max={100} placeholder="4" className="input-abuela" />
                 </div>
               </div>
               <div>
@@ -326,7 +326,7 @@ export function RecipeForm({ recipe }: { recipe?: EditableRecipe }) {
 
           {/* ---- STEP: STORY ---- */}
           <div className={cn("space-y-5", currentStep !== "story" && "hidden")}>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-dark-green mb-1.5 font-inter">
                     Their Name *
@@ -508,7 +508,7 @@ export function RecipeForm({ recipe }: { recipe?: EditableRecipe }) {
                 <label className="block text-sm font-semibold text-dark-green mb-3 font-inter">
                   Who can see this recipe?
                 </label>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <button
                     type="button"
                     id="recipe-visibility-public-btn"

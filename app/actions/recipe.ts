@@ -21,7 +21,7 @@ const optionalText = (max: number) =>
     .max(max)
     .transform((v) => (v === "" ? null : v));
 
-const lines = (max: number) =>
+const lines = (maxItems: number, maxLength: number) =>
   z
     .string()
     .transform((v) =>
@@ -30,20 +30,27 @@ const lines = (max: number) =>
         .map((s) => s.trim())
         .filter(Boolean)
     )
-    .pipe(z.array(z.string().max(500)).max(max));
+    .pipe(z.array(z.string().max(maxLength)).max(maxItems));
+
+/** A whole number from a form field; an empty field means `emptyValue`. */
+const wholeNumber = (emptyValue: number, min: number, max: number, message: string) =>
+  z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? emptyValue : v),
+    z.coerce.number({ error: message }).int(message).min(min, message).max(max, message)
+  );
 
 const recipeSchema = z.object({
-  title: z.string().trim().min(1, "Recipe title is required.").max(150),
-  description: z.string().trim().min(1, "A short description is required.").max(500),
-  story: z.string().trim().min(1, "The story behind the recipe is required.").max(10_000),
+  title: z.string().trim().min(1, "Recipe title is required.").max(200),
+  description: z.string().trim().min(1, "A short description is required.").max(1_000),
+  story: z.string().trim().min(1, "The story behind the recipe is required.").max(5_000),
   lovedOneName: z.string().trim().min(1, "Their name is required.").max(100),
   relationship: z.string().trim().min(1, "Relationship is required.").max(100),
   category: z.enum(CATEGORIES, { error: "Please choose a category." }),
   cuisine: z.enum(CUISINES, { error: "Please choose a cuisine." }),
   difficulty: z.enum(DIFFICULTIES).catch("Easy"),
-  prepTime: z.coerce.number().int().min(0).max(10_000).catch(0),
-  cookTime: z.coerce.number().int().min(0).max(10_000).catch(0),
-  servings: z.coerce.number().int().min(1).max(1_000).catch(1),
+  prepTime: wholeNumber(0, 0, 1_440, "Prep time must be between 0 and 1440 minutes."),
+  cookTime: wholeNumber(0, 0, 1_440, "Cook time must be between 0 and 1440 minutes."),
+  servings: wholeNumber(1, 1, 100, "Servings must be between 1 and 100."),
   tips: optionalText(2_000),
   notes: optionalText(2_000),
   isPublic: z.string().transform((v) => v === "true"),
@@ -55,9 +62,9 @@ const recipeSchema = z.object({
         .map((t) => t.trim().toLowerCase())
         .filter(Boolean)
     )
-    .pipe(z.array(z.string().max(40)).max(20)),
-  ingredients: lines(100),
-  steps: lines(100),
+    .pipe(z.array(z.string().max(50)).max(20)),
+  ingredients: lines(50, 200),
+  steps: lines(50, 1_000),
 });
 
 function parseRecipeForm(formData: FormData) {

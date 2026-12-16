@@ -64,14 +64,7 @@ export default async function HomePage() {
           >
             Every recipe
             <br />
-            <span
-              style={{
-                background: "linear-gradient(135deg, #F7F4D5 0%, #D3968C 100%)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                backgroundClip: "text",
-              }}
-            >
+            <span className="text-gradient">
               has a story.
             </span>
           </h1>

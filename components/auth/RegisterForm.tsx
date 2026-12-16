@@ -41,7 +41,7 @@ export function RegisterForm() {
           <label htmlFor="register-password" className="block text-sm font-medium text-dark-green mb-1 font-inter">
             Password
           </label>
-          <input id="register-password" type="password" name="password" required minLength={6} autoComplete="new-password" className="input-abuela" placeholder="At least 6 characters" />
+          <input id="register-password" type="password" name="password" required minLength={8} maxLength={128} autoComplete="new-password" className="input-abuela" placeholder="At least 8 characters" />
         </div>
         <button type="submit" disabled={loading} className="btn-primary w-full justify-center mt-4 disabled:opacity-70">
           {loading ? "Creating Account…" : "Create Account"}
